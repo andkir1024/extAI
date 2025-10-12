@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  extai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: extai
+    restart: unless-stopped
+    environment:
+      # RabbitMQ Settings
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-admin}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-admin123}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-/}
+      
+      # Queue Names
+      QUEUE_VACANCY_AI: ${QUEUE_VACANCY_AI:-vacancy_ai_queue}
+      QUEUE_RESUME_AI: ${QUEUE_RESUME_AI:-resume_ai_queue}
+      QUEUE_AI: ${QUEUE_AI:-ai_queue}
+      QUEUE_REPLIES: ${QUEUE_REPLIES:-replies_queue}
+      
+      # Dead Letter Queues
+      QUEUE_VACANCY_DLQ: ${QUEUE_VACANCY_DLQ:-vacancy_ai_dlq}
+      QUEUE_RESUME_DLQ: ${QUEUE_RESUME_DLQ:-resume_ai_dlq}
+      QUEUE_AI_DLQ: ${QUEUE_AI_DLQ:-ai_dlq}
+      
+      # Exchange Names
+      EXCHANGE_MAIN: ${EXCHANGE_MAIN:-main_exchange}
+      EXCHANGE_REPLIES: ${EXCHANGE_REPLIES:-replies_exchange}
+      EXCHANGE_DLQ: ${EXCHANGE_DLQ:-dlq_exchange}
+      
+      # Routing Keys
+      ROUTING_KEY_VACANCY: ${ROUTING_KEY_VACANCY:-vacancy.process}
+      ROUTING_KEY_RESUME: ${ROUTING_KEY_RESUME:-resume.process}
+      ROUTING_KEY_AI: ${ROUTING_KEY_AI:-ai.process}
+      ROUTING_KEY_REPLY: ${ROUTING_KEY_REPLY:-reply.from}
+      
+      # Performance Settings
+      MAX_CONCURRENT_TASKS: ${MAX_CONCURRENT_TASKS:-100}
+      PREFETCH_COUNT: ${PREFETCH_COUNT:-10}
+      
+      # Connection Settings
+      CONNECTION_TIMEOUT: ${CONNECTION_TIMEOUT:-10}
+      HEARTBEAT: ${HEARTBEAT:-600}
+      RECONNECT_DELAY: ${RECONNECT_DELAY:-5}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+    
+    networks:
+      - extai_network
+    
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Подключение к внешней сети RabbitMQ (если RabbitMQ в другом проекте)
+    # Раскомментируйте и настройте при необходимости
+    # external_links:
+    #   - rabbitmq:rabbitmq
+
+networks:
+  extai_network:
+    driver: bridge
+    # Если нужно подключиться к внешней сети RabbitMQ
+    # external: true
+    # name: rabbitmq_network
